@@ -26,6 +26,7 @@ var expectedToolNames = []string{
 	"join_group_with_link",
 	"leave_group",
 	"list_chat_activity",
+	"list_group_senders",
 	"list_chats",
 	"list_groups",
 	"list_messages",
@@ -117,7 +118,7 @@ func TestNewServer_RegistersAllTools(t *testing.T) {
 
 func TestNewServer_ToolCount(t *testing.T) {
 	s := NewServer(nil, nil)
-	const want = 43
+	const want = 44
 	if got := len(s.MCP().ListTools()); got != want {
 		t.Errorf("tool count = %d, want %d", got, want)
 	}
