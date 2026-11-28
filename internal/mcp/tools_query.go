@@ -19,6 +19,7 @@ func (s *Server) registerQueryTools() {
 	s.registerListMessages()
 	s.registerListChats()
 	s.registerListChatActivity()
+	s.registerListGroupSenders()
 	s.registerGetChat()
 	s.registerGetMessageContext()
 	s.registerIsOnWhatsApp()
@@ -209,6 +210,45 @@ func (s *Server) registerListChatActivity() {
 			return mcp.NewToolResultError(err.Error()), nil
 		}
 		return resultJSON(activity)
+	}))
+}
+
+// -- list_group_senders -----------------------------------------------------
+
+type listGroupSendersArgs struct {
+	After  string `json:"after"`
+	Before string `json:"before,omitempty"`
+}
+
+func (s *Server) registerListGroupSenders() {
+	tool := mcp.NewTool("list_group_senders",
+		mcp.WithDescription(offlineSafePrefix+"List, for every group with cached messages in the window, the people who wrote in it and how many messages each sent, for contact apps that link people who share a group. Read-only; no side effects; reads only the local cache, so it never contacts WhatsApp, and members who never wrote are not listed (use get_group_info for the live member list). Message content is never returned; your own messages and senders whose LID has no known phone number are left out. Returns a JSON array of {chat_jid, name, senders: [{phone_number, name, messages, last_at}]}."),
+		mcp.WithString("after", mcp.Required(), mcp.Description("ISO-8601 lower bound on message timestamp (exclusive), such as `2026-01-01T00:00:00Z`")),
+		mcp.WithString("before", mcp.Description("ISO-8601 upper bound on message timestamp (inclusive); defaults to now")),
+		mcp.WithReadOnlyHintAnnotation(true),
+		mcp.WithDestructiveHintAnnotation(false),
+		mcp.WithIdempotentHintAnnotation(true),
+		mcp.WithOpenWorldHintAnnotation(false),
+	)
+	s.mcp.AddTool(tool, mcp.NewTypedToolHandler(func(ctx context.Context, _ mcp.CallToolRequest, a listGroupSendersArgs) (*mcp.CallToolResult, error) {
+		if r := requireNonEmpty("after", a.After); r != nil {
+			return r, nil
+		}
+		var p store.GroupSendersParams
+		var err error
+		if p.After, err = parseTimestamp(a.After); err != nil {
+			return mcp.NewToolResultError(fmt.Sprintf("invalid 'after': %v", err)), nil
+		}
+		if a.Before != "" {
+			if p.Before, err = parseTimestamp(a.Before); err != nil {
+				return mcp.NewToolResultError(fmt.Sprintf("invalid 'before': %v", err)), nil
+			}
+		}
+		groups, err := s.client.Store().ListGroupSenders(ctx, p)
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
+		}
+		return resultJSON(groups)
 	}))
 }
 
