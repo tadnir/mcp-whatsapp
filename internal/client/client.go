@@ -35,6 +35,9 @@ type Config struct {
 	// explicitly-configured limiter to override the defaults, or leave the
 	// field nil on a Client literal (as unit tests do) to disable limiting.
 	RateLimiter *ratelimit.Limiter
+	// Webhook, when set, is given every live message that is stored, and
+	// posts those of its chats. Optional.
+	Webhook *Webhook
 }
 
 // Client wraps a whatsmeow.Client together with the message cache and logger.
@@ -49,6 +52,7 @@ type Client struct {
 	redactor         *security.Redactor
 	limiter          *ratelimit.Limiter
 	groups           *groupInfoCache
+	webhook          *Webhook
 }
 
 // New constructs a Client. It sets the latest WhatsApp version best-effort,
@@ -133,6 +137,7 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 		redactor:         redactor,
 		limiter:          limiter,
 		groups:           newGroupInfoCache(groupInfoTTL),
+		webhook:          cfg.Webhook,
 	}, nil
 }
 

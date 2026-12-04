@@ -84,12 +84,24 @@ func runServe(storeDir string, redactor *security.Redactor, args []string) int {
 	}
 	defer st.Close()
 
+	logger := client.NewStderrLogger("Client", "INFO", false)
+	webhook, err := client.NewWebhook(client.WebhookConfigFromEnv(), logger)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "webhook: %v\n", err)
+		return 2
+	}
+	if webhook != nil {
+		webhook.Start(ctx)
+		fmt.Fprintf(os.Stderr, "webhook: posting new messages of %d chat(s)\n", webhook.Chats())
+	}
+
 	c, err := client.New(ctx, client.Config{
 		StoreDir:         storeDir,
 		Store:            st,
-		Logger:           client.NewStderrLogger("Client", "INFO", false),
+		Logger:           logger,
 		AllowedMediaRoot: allowedMediaRoot,
 		Redactor:         redactor,
+		Webhook:          webhook,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "init client: %v\n", err)

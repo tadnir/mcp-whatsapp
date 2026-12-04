@@ -197,6 +197,9 @@ func (c *Client) handleMessage(msg *events.Message) {
 		return
 	}
 
+	nm.msg.ChatName = name
+	c.webhook.Notify(nm.msg)
+
 	direction := "<-"
 	if msg.Info.IsFromMe {
 		direction = "->"
