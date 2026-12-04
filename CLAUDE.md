@@ -60,6 +60,8 @@ Tool surface is 44 tools, registered from `internal/mcp/tools.go` + `tools_group
 9. **Presence / privacy / status message** — `internal/client/features_privacy.go`. `SendPresence` (own availability), `GetPrivacySettings` / `SetPrivacySetting` with strict enum validation, `SetStatusMessage` for the "About" text.
 10. **Rate limits** — `internal/ratelimit/ratelimit.go` caps sends, `is_on_whatsapp`, `request_sync`, live lookups (group info, joined groups, blocklist) and media downloads. `internal/client/groupcache.go` keeps `GetGroupInfo` answers for 10 minutes (cleared by group events and our own group changes); `groupInfo(ctx, jid, limited)` is the one way to read group info.
 
+11. **Webhook** — `internal/client/webhook.go`. `serve` reads `WHATSAPP_MCP_WEBHOOK_URL` / `_CHATS` / `_TOKEN`; `handleMessage` hands each stored live message to `Webhook.Notify`, which queues those of the listed chats and posts them as JSON from one goroutine, with retries. Never blocks the event handler (a full queue drops and logs).
+
 ## Versioning
 
 Semantic versioning, driven by git tags. The Makefile injects `git describe --tags` as `main.Version` via `-ldflags`, and `main` copies it into `internal/mcp.Version` for `serverInfo`. There is no version file to edit.
