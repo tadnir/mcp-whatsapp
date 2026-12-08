@@ -96,12 +96,9 @@ func (c *Client) SendReaction(ctx context.Context, chatJID, messageID, senderJID
 	if err != nil {
 		return fmt.Errorf("invalid chat JID: %w", err)
 	}
-	var sender types.JID
-	if senderJID != "" {
-		sender, err = types.ParseJID(senderJID)
-		if err != nil {
-			return fmt.Errorf("invalid sender JID: %w", err)
-		}
+	sender, err := c.resolveTargetSender(ctx, chat, messageID, senderJID)
+	if err != nil {
+		return fmt.Errorf("invalid sender JID: %w", err)
 	}
 
 	reaction := c.wa.BuildReaction(chat, sender, types.MessageID(messageID), emoji)
@@ -122,13 +119,12 @@ func (c *Client) SendReply(ctx context.Context, chatJID, targetMessageID, target
 	}
 
 	participant := ""
-	if targetSenderJID != "" {
-		// ContextInfo.Participant expects a JID string for group quotes.
-		if sender, perr := types.ParseJID(targetSenderJID); perr == nil {
-			participant = sender.ToNonAD().String()
-		} else {
-			participant = targetSenderJID
-		}
+	sender, err := c.resolveTargetSender(ctx, chat, targetMessageID, targetSenderJID)
+	if err != nil {
+		return fmt.Errorf("invalid target sender JID: %w", err)
+	}
+	if !sender.IsEmpty() {
+		participant = sender.ToNonAD().String()
 	}
 
 	ctxInfo := &waProto.ContextInfo{

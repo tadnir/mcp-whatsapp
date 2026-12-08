@@ -178,7 +178,7 @@ Data lives under `./store/` (`-store DIR`): `messages.db` (message cache), `what
 |---|---|
 | `mark_read` | Mark specific message IDs as read |
 | `mark_chat_read` | Ack the most recent incoming messages in a chat to clear the unread badge |
-| `send_reaction` | React to a message (empty emoji clears an existing reaction) |
+| `send_reaction` | React to a message by the ID list_messages prints (empty emoji clears an existing reaction) |
 | `send_reply` | Text reply that quotes a prior message |
 | `edit_message` | Edit a previously-sent message |
 | `delete_message` | Revoke (delete for everyone) a message |

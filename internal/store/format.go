@@ -20,7 +20,9 @@ func (s *Store) FormatMessage(ctx context.Context, m Message, showChatInfo bool)
 		b.WriteString(" ")
 	}
 
-	contentPrefix := ""
+	// Every message carries its ID and chat JID so callers can react to,
+	// reply to or mark it read; media messages also name their type.
+	contentPrefix := "[Message ID: " + m.ID + " - Chat JID: " + m.ChatJID + "] "
 	if m.MediaType != "" {
 		contentPrefix = "[" + m.MediaType + " - Message ID: " + m.ID + " - Chat JID: " + m.ChatJID + "] "
 	}
