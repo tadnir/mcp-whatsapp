@@ -102,6 +102,7 @@ Paths outside the root, including symlinks that resolve outside it, are rejected
 - `-addr host:port` (env `WHATSAPP_MCP_ADDR`, default `127.0.0.1:8765`).
 - `-allow-remote`: bind a non-loopback address. Requires `WHATSAPP_MCP_TOKEN`, a bearer token for `/mcp` and `/pair/*`; `serve` exits without it.
 - `WHATSAPP_MCP_MEDIA_ROOT`: the file allowlist root above.
+- `WHATSAPP_MCP_WEBHOOK_URL`, `WHATSAPP_MCP_WEBHOOK_CHATS`, `WHATSAPP_MCP_WEBHOOK_TOKEN`: post each new message of the listed chats (comma-separated chat JIDs, such as `120363...@g.us`) to the URL as JSON (`id`, `chat_jid`, `chat_name`, `sender`, `is_from_me`, `is_group`, `timestamp`, `content`, `media_type`, `filename`), with `Authorization: Bearer <token>` when a token is set. Off unless both a URL and a chat are set. Only live messages are posted, not history sync; a failed post is retried a few times, so the same `id` can arrive twice.
 - `WHATSAPP_MCP_DEBUG=1` or `-debug`: verbose logs (see [Debug logging](#debug-logging)).
 
 ## Running the daemon
