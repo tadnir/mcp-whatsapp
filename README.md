@@ -86,7 +86,7 @@ Restart the client. The daemon outlives client restarts.
 
 `WHATSAPP_MCP_MEDIA_ROOT` (default `<store>/uploads/`, created on first run) is the only directory file tools may touch:
 
-- **Sending:** `send_file` and `send_audio_message` take a `media_path` under the root.
+- **Sending:** `send_file` and `send_audio_message` take a `media_path` under the root; `send_file` also takes `media_base64`, which is staged under the root and removed after the send.
 - **Receiving:** `download_media` caches to `<store>/<chat_jid>/<hex(message_id)>/<safe_filename>` (checked against the stored size and SHA-256). An optional `output_path` also places the file under the root; an existing file there makes the call a no-op.
 
 Paths outside the root, including symlinks that resolve outside it, are rejected. Anything inside the root is readable and writable by the tools, so keep secrets out.
