@@ -384,3 +384,18 @@ func migrateSchema(db *sql.DB) error {
 	}
 	return nil
 }
+
+// MessageSender returns the stored sender (bare user part) of a message and
+// whether it was sent by us. found is false when the message is not cached.
+func (s *Store) MessageSender(ctx context.Context, chatJID, messageID string) (sender string, isFromMe, found bool, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`SELECT sender, is_from_me FROM messages WHERE chat_jid = ? AND id = ?`,
+		chatJID, messageID).Scan(&sender, &isFromMe)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, false, nil
+	}
+	if err != nil {
+		return "", false, false, fmt.Errorf("look up message sender: %w", err)
+	}
+	return sender, isFromMe, true, nil
+}

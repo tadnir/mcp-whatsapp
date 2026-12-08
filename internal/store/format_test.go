@@ -133,3 +133,19 @@ func TestFormatMessagesList_NonEmpty(t *testing.T) {
 		t.Fatalf("expected both message contents, got %q", got)
 	}
 }
+
+func TestFormatMessage_TextHasMessageID(t *testing.T) {
+	s := openTestStore(t)
+	m := Message{
+		ID:        "m5",
+		ChatJID:   "123456789@g.us",
+		Sender:    "447700000001",
+		Content:   "hello",
+		Timestamp: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+	}
+	got := s.FormatMessage(context.Background(), m, false)
+	want := ": [Message ID: m5 - Chat JID: 123456789@g.us] hello\n"
+	if !strings.HasSuffix(got, want) {
+		t.Fatalf("expected text message to end with %q, got %q", want, got)
+	}
+}
