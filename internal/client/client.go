@@ -53,6 +53,7 @@ type Client struct {
 	limiter          *ratelimit.Limiter
 	groups           *groupInfoCache
 	webhook          *Webhook
+	liveShares       liveShares
 }
 
 // New constructs a Client. It sets the latest WhatsApp version best-effort,

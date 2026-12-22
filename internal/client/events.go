@@ -81,6 +81,8 @@ type normalizedMessage struct {
 //   - msgID: the message ID.
 //   - timestamp: the message timestamp.
 //   - raw: the protobuf Message payload.
+//   - finalLive: the last position of a live location, from history sync; nil
+//     for live messages.
 func (c *Client) normalizeIncomingMessage(
 	rawChatJID, rawSenderJID, senderUser string,
 	isGroup, isFromMe bool,
@@ -88,6 +90,7 @@ func (c *Client) normalizeIncomingMessage(
 	msgID string,
 	timestamp time.Time,
 	raw *waProto.Message,
+	finalLive *waProto.LiveLocationMessage,
 ) normalizedMessage {
 	// Normalise chat JID: convert LID to standard JID for direct chats.
 	chatJID := rawChatJID
@@ -113,6 +116,9 @@ func (c *Client) normalizeIncomingMessage(
 
 	content := extractTextContent(raw)
 	mediaType, filename, url, directPath, mediaKey, fileSHA256, fileEncSHA256, fileLength := extractMediaInfo(raw)
+	if content == "" && mediaType == "" {
+		content, mediaType = extractLocation(raw, finalLive, timestamp)
+	}
 
 	return normalizedMessage{
 		msg: store.Message{
@@ -148,6 +154,7 @@ func (c *Client) handleMessage(msg *events.Message) {
 		msg.Info.ID,
 		msg.Info.Timestamp,
 		msg.Message,
+		nil,
 	)
 
 	name := c.GetChatName(msg.Info.Chat, nm.chatJID, nil, nm.msg.Sender)
@@ -180,7 +187,22 @@ func (c *Client) handleMessage(msg *events.Message) {
 		}
 	}
 
+	// Live location — its first position is stored like any message. Later
+	// ones reach linked devices, if at all, only as empty stand-ins: store one
+	// when it's the first sign of a share, and drop the rest.
+	masked := isMaskedLiveLocation(msg.Message, msg.Info.MediaType)
+	if masked || nm.msg.MediaType == mediaTypeLiveLocation {
+		continues := c.liveShares.seen(nm.chatJID, nm.msg.Sender, msg.Info.Timestamp)
+		if masked && continues {
+			return
+		}
+		if masked {
+			nm.msg.Content, nm.msg.MediaType = maskedLiveLocation, mediaTypeLiveLocation
+		}
+	}
+
 	if nm.msg.Content == "" && nm.msg.MediaType == "" {
+		c.log.Infof("Not storing message %s: no supported content (%s)", c.redactor.MsgID(msg.Info.ID), messageKinds(msg.Message))
 		return
 	}
 
@@ -313,6 +335,7 @@ func (c *Client) handleHistorySync(historySync *events.HistorySync) {
 				rawChatJID, rawSenderJID, senderUser,
 				isGroup, isFromMe, ownID,
 				msgID, timestamp, msg.Message.Message,
+				msg.Message.GetFinalLiveLocation(),
 			)
 
 			c.log.Infof("Message content: %s, Media Type: %s", c.redactor.Body(nm.msg.Content), nm.msg.MediaType)
