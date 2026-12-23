@@ -97,6 +97,12 @@ Paths outside the root, including symlinks that resolve outside it, are rejected
 
 > When calling the WhatsApp MCP's `download_media`, always pass `output_path` set to a path under your shared workspace. Without it the decrypted file lands only in the daemon's local cache, which is outside your sandbox and unreadable. `output_path` must live under `WHATSAPP_MCP_MEDIA_ROOT` on the daemon side; the basename is yours to pick.
 
+### Locations
+
+A shared location is cached as a message of type `location`, with its coordinates, a map link, and the place name and address if the sender picked one. A live location has type `live_location` and also says when its position is from.
+
+WhatsApp doesn't support following a live location on [linked devices](https://faq.whatsapp.com/378279804439436/), and this server is one. Expect the position when sharing started, not the movement after it. If WhatsApp withholds even that, the message says so and the position is only on the phone. When history sync later returns the share with its last position, that replaces the first one.
+
 ### Serve flags and environment
 
 - `-addr host:port` (env `WHATSAPP_MCP_ADDR`, default `127.0.0.1:8765`).

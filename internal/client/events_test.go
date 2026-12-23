@@ -23,6 +23,7 @@ func TestNormalizeIncomingMessage_LIDOriginSender(t *testing.T) {
 		"lid-norm-1",   // msgID
 		time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC),
 		&waProto.Message{Conversation: proto.String("hi from lid")},
+		nil,
 	)
 
 	if nm.chatJID != "447700000002@s.whatsapp.net" {
@@ -54,6 +55,7 @@ func TestNormalizeIncomingMessage_GroupChat(t *testing.T) {
 		"group-norm-1",   // msgID
 		time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC),
 		&waProto.Message{Conversation: proto.String("group hello")},
+		nil,
 	)
 
 	if nm.chatJID != "123456789@g.us" {
@@ -78,6 +80,7 @@ func TestNormalizeIncomingMessage_IsFromMe(t *testing.T) {
 		"from-me-1",
 		time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC),
 		&waProto.Message{Conversation: proto.String("sent by me")},
+		nil,
 	)
 
 	if nm.msg.Sender != "myownid" {
@@ -108,6 +111,7 @@ func TestNormalizeIncomingMessage_WithMedia(t *testing.T) {
 				Mimetype: proto.String("image/jpeg"),
 			},
 		},
+		nil,
 	)
 
 	if nm.msg.MediaType != "image" {
@@ -139,6 +143,7 @@ func TestNormalizeIncomingMessage_DirectChatNoLID(t *testing.T) {
 		"direct-1",
 		time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC),
 		&waProto.Message{Conversation: proto.String("direct msg")},
+		nil,
 	)
 
 	if nm.chatJID != "447700000001@s.whatsapp.net" {
@@ -160,6 +165,7 @@ func TestNormalizeIncomingMessage_NilMessage(t *testing.T) {
 		false, false, "",
 		"nil-1",
 		time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC),
+		nil,
 		nil,
 	)
 
