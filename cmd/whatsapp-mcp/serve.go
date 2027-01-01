@@ -95,6 +95,12 @@ func runServe(storeDir string, redactor *security.Redactor, args []string) int {
 		fmt.Fprintf(os.Stderr, "webhook: posting new messages of %d chat(s)\n", webhook.Chats())
 	}
 
+	mediaTTL, err := client.MediaTTLFromEnv()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		return 2
+	}
+
 	c, err := client.New(ctx, client.Config{
 		StoreDir:         storeDir,
 		Store:            st,
@@ -106,6 +112,11 @@ func runServe(storeDir string, redactor *security.Redactor, args []string) int {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "init client: %v\n", err)
 		return 1
+	}
+
+	c.StartMediaCleanup(ctx, mediaTTL)
+	if mediaTTL > 0 {
+		fmt.Fprintf(os.Stderr, "media cache: downloaded files are deleted %s after their last use\n", mediaTTL)
 	}
 
 	drv := newProductionDriver(c)
