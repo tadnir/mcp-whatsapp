@@ -52,7 +52,7 @@ func (d *MediaDownloader) GetMediaType() whatsmeow.MediaType {
 // <StoreDir>/<chat_sanitized>/<hex(message_id)>/<filename>. If outputPath is non-empty, the
 // decrypted bytes are additionally placed at that location (validated against
 // the configured media root). The cache is always populated so subsequent
-// calls remain idempotent.
+// calls remain idempotent; the cleanup (media_cleanup.go) empties it again.
 func (c *Client) Download(ctx context.Context, messageID, chatJID, outputPath string) DownloadResult {
 	// Validate output_path first so a bad path fails the call before any DB
 	// or network work. The skip-if-exists check waits until after we have
@@ -120,7 +120,8 @@ func (c *Client) Download(ctx context.Context, messageID, chatJID, outputPath st
 	// Short-circuit if we already have the file in cache. If output_path is
 	// set, materialise it there from the cache (cheap hardlink + copy
 	// fallback) and return the output path instead.
-	if _, statErr := os.Stat(localPath); statErr == nil {
+	// Marking it used first keeps the cleanup from deleting it meanwhile.
+	if statErr := c.touchCachedMedia(localPath); statErr == nil {
 		if err := validateCachedMedia(localPath, fileLength, fileSHA256); err == nil {
 			return finalizeDownload(localPath, absPath, resolvedOutput, mediaType, filename)
 		} else {
@@ -179,7 +180,7 @@ func (c *Client) Download(ctx context.Context, messageID, chatJID, outputPath st
 	if err := validateMediaPayload(data, fileLength, fileSHA256); err != nil {
 		return DownloadResult{Success: false, Message: fmt.Sprintf("downloaded media failed validation: %v", err)}
 	}
-	if err := replaceCacheFile(messageDir, localPath, data); err != nil {
+	if err := c.replaceCacheFile(messageDir, localPath, data); err != nil {
 		return DownloadResult{Success: false, Message: fmt.Sprintf("failed to save media file: %v", err)}
 	}
 
@@ -225,8 +226,16 @@ func validateMediaPayload(data []byte, fileLength uint64, fileSHA256 []byte) err
 	return nil
 }
 
-func replaceCacheFile(dir, path string, data []byte) error {
-	tmp, err := os.CreateTemp(dir, ".download-*")
+func (c *Client) replaceCacheFile(dir, path string, data []byte) error {
+	// The cleanup may have removed the still-empty directory during a long
+	// download, so make it again, and put a file in it before it can look.
+	c.mediaMu.Lock()
+	err := os.MkdirAll(dir, 0o700)
+	var tmp *os.File
+	if err == nil {
+		tmp, err = os.CreateTemp(dir, ".download-*")
+	}
+	c.mediaMu.Unlock()
 	if err != nil {
 		return err
 	}

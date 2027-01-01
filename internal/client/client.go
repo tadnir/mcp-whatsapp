@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"sync"
 	"time"
 
 	"github.com/mdp/qrterminal"
@@ -54,6 +55,7 @@ type Client struct {
 	groups           *groupInfoCache
 	webhook          *Webhook
 	liveShares       liveShares
+	mediaMu          sync.Mutex // guards the media cache against its cleanup
 }
 
 // New constructs a Client. It sets the latest WhatsApp version best-effort,
