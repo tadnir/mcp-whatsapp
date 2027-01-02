@@ -39,6 +39,8 @@ type Config struct {
 	// Webhook, when set, is given every live message that is stored, and
 	// posts those of its chats. Optional.
 	Webhook *Webhook
+	// DeleteSentMedia deletes a media_path file once it was sent.
+	DeleteSentMedia bool
 }
 
 // Client wraps a whatsmeow.Client together with the message cache and logger.
@@ -55,6 +57,7 @@ type Client struct {
 	groups           *groupInfoCache
 	webhook          *Webhook
 	liveShares       liveShares
+	deleteSentMedia  bool
 	mediaMu          sync.Mutex // guards the media cache against its cleanup
 }
 
@@ -141,6 +144,7 @@ func New(ctx context.Context, cfg Config) (*Client, error) {
 		limiter:          limiter,
 		groups:           newGroupInfoCache(groupInfoTTL),
 		webhook:          cfg.Webhook,
+		deleteSentMedia:  cfg.DeleteSentMedia,
 	}, nil
 }
 
