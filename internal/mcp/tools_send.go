@@ -70,7 +70,7 @@ func (s *Server) registerSendFile() {
 	tool := mcp.NewTool("send_file",
 		mcp.WithDescription("Upload and send a picture, video, document, or raw audio attachment via WhatsApp; the recipient sees a media message and the outgoing row is persisted to the local cache. Reversible via delete_message (revoke). For voice notes use send_audio_message (which transcodes to ogg/opus); for plain text use send_message. Returns a JSON object `{Success, Message, ID}` where `ID` is the WhatsApp message ID on success."),
 		mcp.WithString("recipient", mcp.Required(), mcp.Description(recipientDesc)),
-		mcp.WithString("media_path", mcp.Description("absolute path to the media file on the server; must sit under the configured media root (`WHATSAPP_MCP_MEDIA_ROOT`, default `<store>/uploads/`). Give this or media_base64")),
+		mcp.WithString("media_path", mcp.Description("absolute path to the media file on the server; must sit under the configured media root (`WHATSAPP_MCP_MEDIA_ROOT`, default `<store>/uploads/`). Give this or media_base64. The server can be set to delete the file once it is sent (`WHATSAPP_MCP_DELETE_SENT_MEDIA`)")),
 		mcp.WithString("media_base64", mcp.Description("the file's bytes as base64 (or a `data:<type>;base64,` URL), for callers that can't put a file on the server; at most 16 MB decoded. Give this or media_path")),
 		mcp.WithString("filename", mcp.Description("file name for media_base64, e.g. `ramen.jpg`; its extension picks image, video, audio or document. Without one the type is sniffed from the bytes")),
 		mcp.WithString("caption", mcp.Description("optional caption for image/video/document submessages; ignored for raw audio")),
@@ -108,6 +108,9 @@ func (s *Server) registerSendFile() {
 			MediaPath: safePath,
 			ViewOnce:  a.ViewOnce,
 		})
+		if a.MediaPath != "" {
+			s.client.RemoveSentMedia(safePath, r)
+		}
 		s.maybeMarkChatRead(ctx, r, a.Recipient, a.MarkChatRead)
 		return resultJSON(r)
 	}))
@@ -126,7 +129,7 @@ func (s *Server) registerSendAudioMessage() {
 	tool := mcp.NewTool("send_audio_message",
 		mcp.WithDescription("Send an audio file as a WhatsApp voice note (waveform UI, push-to-play); non-ogg inputs are transcoded via ffmpeg before upload. Reversible via delete_message (revoke). Use send_file when you want the audio delivered as a regular attachment instead of a voice note. Prerequisites: ffmpeg must be on PATH for non-ogg inputs. Returns a JSON object `{Success, Message, ID}` where `ID` is the WhatsApp message ID on success."),
 		mcp.WithString("recipient", mcp.Required(), mcp.Description(recipientDesc)),
-		mcp.WithString("media_path", mcp.Required(), mcp.Description("absolute path to the audio file; must sit under the configured media root (`WHATSAPP_MCP_MEDIA_ROOT`, default `<store>/uploads/`)")),
+		mcp.WithString("media_path", mcp.Required(), mcp.Description("absolute path to the audio file; must sit under the configured media root (`WHATSAPP_MCP_MEDIA_ROOT`, default `<store>/uploads/`). The server can be set to delete the file once it is sent (`WHATSAPP_MCP_DELETE_SENT_MEDIA`)")),
 		mcp.WithBoolean("mark_chat_read", mcp.DefaultBool(false), mcp.Description("if true, also ack recent incoming messages in the chat to clear the unread badge (defaults to false)")),
 		mcp.WithBoolean("view_once", mcp.DefaultBool(false), mcp.Description("if true, mark the voice note as view-once (defaults to false)")),
 		mcp.WithReadOnlyHintAnnotation(false),
@@ -157,6 +160,7 @@ func (s *Server) registerSendAudioMessage() {
 			MediaPath: path,
 			ViewOnce:  a.ViewOnce,
 		})
+		s.client.RemoveSentMedia(safePath, r)
 		s.maybeMarkChatRead(ctx, r, a.Recipient, a.MarkChatRead)
 		return resultJSON(r)
 	}))

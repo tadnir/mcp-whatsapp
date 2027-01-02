@@ -86,9 +86,9 @@ Restart the client. The daemon outlives client restarts.
 
 `WHATSAPP_MCP_MEDIA_ROOT` (default `<store>/uploads/`, created on first run) is the only directory file tools may touch:
 
-- **Sending:** `send_file` and `send_audio_message` take a `media_path` under the root; `send_file` also takes `media_base64`, which is staged under the root and removed after the send.
+- **Sending:** `send_file` and `send_audio_message` take a `media_path` under the root; `send_file` also takes `media_base64`, which is staged under the root and removed after the send. `WHATSAPP_MCP_DELETE_SENT_MEDIA=true` also deletes a `media_path` file once it was sent; after a failed send it stays. Sending it to someone else then needs the file again.
 - **Receiving:** `download_media` caches to `<store>/<chat_jid>/<hex(message_id)>/<safe_filename>` (checked against the stored size and SHA-256). An optional `output_path` also places the file under the root; an existing file there makes the call a no-op.
-- **Cleanup:** a cached file is deleted 24 hours after it was last used (`WHATSAPP_MCP_MEDIA_TTL` changes that); the check runs at startup and once a day. Asking for it again downloads it again, which fails once WhatsApp no longer has it, so pass `output_path` for files to keep: nothing under the root is cleaned up.
+- **Cleanup:** a cached file is deleted 24 hours after it was last used (`WHATSAPP_MCP_MEDIA_TTL` changes that); the check runs at startup and once a day. Asking for it again downloads it again, which fails once WhatsApp no longer has it, so pass `output_path` for files to keep: this cleanup never touches the root.
 
 Paths outside the root, including symlinks that resolve outside it, are rejected. Anything inside the root is readable and writable by the tools, so keep secrets out.
 
@@ -109,6 +109,7 @@ WhatsApp doesn't support following a live location on [linked devices](https://f
 - `-addr host:port` (env `WHATSAPP_MCP_ADDR`, default `127.0.0.1:8765`).
 - `-allow-remote`: bind a non-loopback address. Requires `WHATSAPP_MCP_TOKEN`, a bearer token for `/mcp` and `/pair/*`; `serve` exits without it.
 - `WHATSAPP_MCP_MEDIA_ROOT`: the file allowlist root above.
+- `WHATSAPP_MCP_DELETE_SENT_MEDIA`: `true` deletes a `media_path` file after a successful send (default `false`).
 - `WHATSAPP_MCP_MEDIA_TTL`: how long a downloaded file stays cached after its last use, as a Go duration (default `24h`; `0` keeps files forever).
 - `WHATSAPP_MCP_WEBHOOK_URL`, `WHATSAPP_MCP_WEBHOOK_CHATS`, `WHATSAPP_MCP_WEBHOOK_TOKEN`: post each new message of the listed chats (comma-separated chat JIDs, such as `120363...@g.us`) to the URL as JSON (`id`, `chat_jid`, `chat_name`, `sender`, `is_from_me`, `is_group`, `timestamp`, `content`, `media_type`, `filename`), with `Authorization: Bearer <token>` when a token is set. Off unless both a URL and a chat are set. Only live messages are posted, not history sync; a failed post is retried a few times, so the same `id` can arrive twice.
 - `WHATSAPP_MCP_DEBUG=1` or `-debug`: verbose logs (see [Debug logging](#debug-logging)).

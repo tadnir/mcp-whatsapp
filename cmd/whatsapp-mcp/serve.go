@@ -101,6 +101,12 @@ func runServe(storeDir string, redactor *security.Redactor, args []string) int {
 		return 2
 	}
 
+	deleteSentMedia, err := client.DeleteSentMediaFromEnv()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		return 2
+	}
+
 	c, err := client.New(ctx, client.Config{
 		StoreDir:         storeDir,
 		Store:            st,
@@ -108,6 +114,7 @@ func runServe(storeDir string, redactor *security.Redactor, args []string) int {
 		AllowedMediaRoot: allowedMediaRoot,
 		Redactor:         redactor,
 		Webhook:          webhook,
+		DeleteSentMedia:  deleteSentMedia,
 	})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "init client: %v\n", err)
